@@ -100,7 +100,7 @@ channel.onmessage = ({ data: m }) => {
   if (m?.type === "script") {
     if (m.text === scriptText) return; // a resend after reconnecting
     renderScript(m.text);
-    scriptArrived(m.text).catch(() => {});
+    scriptArrived(m.text).catch(reportError);
   } else if (m?.type === "state") applyState(m);
 };
 
@@ -205,6 +205,9 @@ function setDirty(value) {
   if (dirty) note("Unsaved changes", "dirty");
 }
 
+// An app error shows under the script bar, then rethrows so the caller stops.
+// Event handlers end with .catch(reportError), which also puts the error and
+// its stack in the console (and catches failures that never reached call).
 async function call(type, args) {
   try {
     return await app(type, args);
@@ -238,7 +241,7 @@ function loadEditor(text) {
 async function scriptArrived(text) {
   scriptText = text;
   if (!app) return;
-  await refreshScripts().catch(() => {});
+  await refreshScripts().catch(reportError);
   if (!dirty) loadEditor(text);
   else if (currentPath === editPath && text !== baseText) {
     note("The file changed on disk too. Saving will ask before replacing it.", "dirty");
@@ -310,15 +313,15 @@ if (app) {
   };
   $("scriptbar").hidden = false;
   $("edit").addEventListener("click", () => setEditing(!editing));
-  $("save").addEventListener("click", () => saveScript().catch(() => {}));
+  $("save").addEventListener("click", () => saveScript().catch(reportError));
   $("editor").addEventListener("input", () => setDirty(true));
   $("new").addEventListener("click", () => {
     if (dirty && !confirm("Discard unsaved changes to this script?")) return;
     askName("new");
   });
   $("newcancel").addEventListener("click", closeNameForm);
-  $("reveal").addEventListener("click", () => call("scripts.reveal").catch(() => {}));
-  $("scripts").addEventListener("focus", () => refreshScripts().catch(() => {}));
+  $("reveal").addEventListener("click", () => call("scripts.reveal").catch(reportError));
+  $("scripts").addEventListener("focus", () => refreshScripts().catch(reportError));
   $("scripts").addEventListener("change", async (e) => {
     const path = e.target.value;
     if (!path || path === currentPath) return;
@@ -328,7 +331,7 @@ if (app) {
     }
     setDirty(false);
     note("");
-    await call("scripts.open", { path }).catch(() => {});
+    await call("scripts.open", { path }).catch(reportError);
   });
   $("newform").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -346,7 +349,7 @@ if (app) {
     $("editor").value = text;
     if (!editing) setEditing(true);
   });
-  refreshScripts().catch(() => {});
+  refreshScripts().catch(reportError);
 }
 
 // ---------- boot ----------

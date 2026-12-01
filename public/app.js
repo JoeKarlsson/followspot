@@ -42,9 +42,7 @@ const settings = loadSettings();
 const channel = new BroadcastChannel(CHANNEL);
 
 function saveSettings() {
-  try {
-    localStorage.setItem("followspot.settings", JSON.stringify(settings));
-  } catch {}
+  safeSet("followspot.settings", JSON.stringify(settings));
 }
 
 function applySettings() {
@@ -156,12 +154,7 @@ function loadPositions() {
 function savePosition() {
   if (!tokens.length || cursor === savedCursor) return;
   savedCursor = cursor;
-  try {
-    localStorage.setItem(
-      "followspot.positions",
-      JSON.stringify(rememberPosition(loadPositions(), tokens, cursor)),
-    );
-  } catch {}
+  safeSet("followspot.positions", JSON.stringify(rememberPosition(loadPositions(), tokens, cursor)));
 }
 
 let dropped = false; // a dropped file wins over current.md until reload
@@ -199,6 +192,16 @@ function safeGet(key) {
     return localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+// Storage can be full or blocked (private browsing). The prompter keeps
+// working; only the remembering stops, so say why in the console.
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    console.error(`Followspot couldn't save ${key}; it won't be remembered after a reload:`, err);
   }
 }
 
@@ -512,10 +515,8 @@ async function restartMicIfChanged(oldMic) {
 }
 
 function toggleFullscreen() {
-  // Rejects without a user gesture in this window (e.g. sent from the
-  // control window); there's nothing useful to do about that.
   if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen().catch(() => {}); // browsers refuse it without a user gesture in this window; pressing F here still works
 }
 
 // What each shortcut does (keys are mapped in remote.js). The control
@@ -661,9 +662,7 @@ window.addEventListener("drop", async (e) => {
   const file = e.dataTransfer.files[0];
   if (!file) return;
   const text = await file.text();
-  try {
-    localStorage.setItem("followspot.script", text);
-  } catch {}
+  safeSet("followspot.script", text);
   dropped = true;
   scriptText = null;
   loadText(text);

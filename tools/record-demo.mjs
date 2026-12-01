@@ -105,14 +105,17 @@ const fakeMic = `(() => {
 let ws;
 try {
   let target;
+  let lastError; // Chrome refuses connections until it's listening, so only the last try matters
   for (let i = 0; i < 50 && !target; i++) {
     await sleep(200);
     try {
       const list = await (await fetch("http://127.0.0.1:9333/json/list")).json();
       target = list.find((t) => t.type === "page");
-    } catch {}
+    } catch (err) {
+      lastError = err;
+    }
   }
-  if (!target) throw new Error("Chrome's debugging port never came up");
+  if (!target) throw new Error("Chrome's debugging port never came up", { cause: lastError });
 
   ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, j) => {
