@@ -43,6 +43,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     updateTitle()
     startServer()
     if settings.checkForUpdates { Task { await checkForUpdates(force: false) } }
+    // `open -a Followspot --args -openScript <path>` opens a script like ⌘O
+    // does, so tests can open one without driving the UI. Finder's open
+    // can't do it for a broken link: it refuses before the app sees it.
+    if let path = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["openScript"] as? String {
+      openScript(URL(fileURLWithPath: path), askFirst: false)
+    }
   }
 
   func applicationWillTerminate(_ notification: Notification) {
