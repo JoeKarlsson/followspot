@@ -37,6 +37,8 @@ There's also a native app for Apple silicon Macs (macOS 14+). It's the same page
 
 **Install:** download `Followspot-<version>.dmg` from [Releases](https://github.com/JoeKarlsson/followspot/releases) (or the latest `Followspot-macOS` artifact of the [macOS app workflow](https://github.com/JoeKarlsson/followspot/actions/workflows/macos-app.yml)) and drag the app to Applications. It isn't signed with an Apple Developer ID, so the first time you open it macOS refuses. Go to **System Settings > Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/Followspot.app`. You only need to do this once per Mac and version.
 
+To check a release download was built by this repo's release workflow and not swapped afterwards, run `gh attestation verify Followspot-<version>.dmg -R JoeKarlsson/followspot`. Releases are immutable, so their files can't be replaced once published.
+
 On first launch it offers to download a model into `~/Library/Application Support/Followspot/models`. Every download is checked against Hugging Face's SHA-256 and resumes if the connection drops. It also uses Screen Studio's bundled model if you have it. **Model > Add Model File…** links in a model you already have somewhere else.
 
 **Scripts** live in `~/Documents/Followspot` (change it in Settings). The control window (**⌘K**) lists, creates and edits them; **⌘O** or dropping a file on the Dock icon opens one from anywhere.
