@@ -5,6 +5,8 @@ paths:
 
 # macOS app (`macos/`)
 
+UI changes follow [native macOS apps](~/.claude/knowledge/macos-apps.md) (menu bar, shortcuts, windows, semantic colors, accessibility); a design review of the app runs the `design-reviewer` agent against it.
+
 ## Commands
 
 ```bash
