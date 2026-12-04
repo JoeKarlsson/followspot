@@ -54,7 +54,7 @@ On first launch it offers to download a model into `~/Library/Application Suppor
 **Global shortcuts** work while another app, such as your recorder, is in front:
 
 | Shortcut | Does |
-|---|---|
+| --- | --- |
 | ⌃⌥Space | Start / pause listening |
 | ⌃⌥← / ⌃⌥→ | Back / forward one word |
 | ⌃⌥↑ / ⌃⌥↓ | Previous / next paragraph |
@@ -83,7 +83,7 @@ Run `macos/make-signing-identity.sh` once first. It creates a self-signed "Follo
 ### Keys
 
 | Key | Does |
-|---|---|
+| --- | --- |
 | Space | Start / pause listening |
 | ← / → | Back / forward one word |
 | ↑ / ↓ | Previous / next paragraph |
@@ -121,7 +121,7 @@ See [`examples/sample.md`](examples/sample.md).
 Download any model from [the whisper.cpp model list](https://huggingface.co/ggerganov/whisper.cpp/tree/main) with `./followspot download <name>`.
 
 | Model | Size | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `base.en` | 142 MB | Fine for clear speech. What CI uses. |
 | `small.en` | 466 MB | Good default for most laptops. |
 | `medium.en` | 1.5 GB | More forgiving with names and mumbling. About 0.3 s per 3.5 s window on an M5 Max. |
