@@ -86,6 +86,23 @@ func bridgeReplies() throws {
   expect(JSONSerialization.isValidJSONObject(Scripts.listReply(current: nil)), "list reply with no script is JSON")
 }
 
+func brokenScriptLinks() throws {
+  let dir = try tempDir()
+  let draft = dir.appendingPathComponent("draft.md")
+  try Data("hi".utf8).write(to: draft)
+  let link = dir.appendingPathComponent("linked.md")
+  try FileManager.default.createSymbolicLink(at: link, withDestinationURL: draft)
+  try Staging.requireExists(link)
+  try FileManager.default.removeItem(at: draft)
+  do {
+    try Staging.requireExists(link)
+    expect(false, "refuses a link whose draft is gone")
+  } catch {
+    expect(error.localizedDescription.contains(draft.path), "names where the link pointed")
+  }
+  expectThrows("refuses a missing file") { try Staging.requireExists(draft) }
+}
+
 func versions() {
   expect(Updates.isNewer("v0.2.0", than: "0.1.0"), "v0.2.0 > 0.1.0")
   expect(Updates.isNewer("0.10.0", than: "0.9.9"), "numeric, not string, compare")
@@ -252,6 +269,7 @@ let dropServer = #"""
       ("script names", { scriptNames() }),
       ("conflicting saves", { try conflictingSaves() }),
       ("bridge replies", { try bridgeReplies() }),
+      ("broken script links", { try brokenScriptLinks() }),
       ("versions", { versions() }),
       ("server flags", { try serverFlags() }),
       ("model ranking", { try modelRanking() }),

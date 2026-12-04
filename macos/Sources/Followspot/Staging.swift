@@ -31,6 +31,7 @@ enum Staging {
   }
 
   static func setScript(_ url: URL) throws {
+    try requireExists(url)
     try link(url)
     UserDefaults.standard.set(url.path, forKey: "script")
     var recent = recentScripts.filter { $0 != url }
@@ -46,6 +47,19 @@ enum Staging {
 
   static func clearRecent() {
     UserDefaults.standard.removeObject(forKey: "recentScripts")
+  }
+
+  // Linking current.md to a missing file would leave the page showing the
+  // previous script with nothing said (it just gets a 404). A script in the
+  // scripts folder is often a symlink into a drafts folder, so name where it
+  // pointed.
+  static func requireExists(_ script: URL) throws {
+    if FileManager.default.fileExists(atPath: script.path) { return }
+    let name = script.lastPathComponent
+    if let target = try? FileManager.default.destinationOfSymbolicLink(atPath: script.path) {
+      throw Scripts.error("“\(name)” links to \(target), which no longer exists. Fix or delete the link in the scripts folder.")
+    }
+    throw Scripts.error("“\(name)” no longer exists.")
   }
 
   private static func link(_ script: URL) throws {
