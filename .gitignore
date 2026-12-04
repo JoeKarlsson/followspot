@@ -8,3 +8,4 @@ dist/
 macos/.build/
 macos/.whisper/
 scripts/
+.claude/worktrees/
