@@ -19,8 +19,10 @@ jobs:
       matrix:
         node: [20, 22]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
       - run: npm run check
@@ -30,8 +32,10 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -53,8 +57,10 @@ jobs:
     needs: [unit, lint]
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: CPU fingerprint for the build cache
@@ -64,7 +70,7 @@ jobs:
         run: echo "flags=$(grep -m1 '^flags' /proc/cpuinfo | md5sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
       - name: Cache whisper-server build
         id: whisper-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/whisper-bin
           key: whisper-server-${{ env.WHISPER_CPP_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.cpu.outputs.flags }}
@@ -79,7 +85,7 @@ jobs:
           cp /tmp/whisper.cpp/build/bin/whisper-server ~/whisper-bin/
       - run: echo "$HOME/whisper-bin" >> "$GITHUB_PATH"
       - name: Cache Whisper and VAD models
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             models/ggml-base.en.bin
@@ -131,14 +137,16 @@ jobs:
     needs: [unit, lint]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Install whisper.cpp and ffmpeg
         run: brew install whisper-cpp ffmpeg
       - name: Cache Whisper and VAD models
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             models/ggml-base.en.bin
