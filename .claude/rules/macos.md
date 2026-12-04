@@ -35,5 +35,6 @@ macos/icon/make-icns.sh [png]           # regenerate the app icon (drawn in make
 
 ## Driving the app in tests
 
+- To open a script without the UI: `open -a /Applications/Followspot.app --args -openScript <path>`. It goes through the same `openScript` as ⌘O, so alerts can be read and dismissed via AX (`value of every static text of window 1`, `AXPress` on its button). The control window's Script picker is a WebKit `<select>` whose items AX can't see.
 - Type into the app with a CGEvent `postToPid` helper (events can only reach that process). System Events `keystroke`/`key code` go to whatever is frontmost and have typed into the user's terminal. Use targeted AX clicks and menu items for everything else.
 - System Events can click WKWebView content through the accessibility tree (`entire contents of window …` gives the paths), and `pmset -g assertions` shows whether "Followspot is listening" is holding the display awake. WebKit's `<select>` popups don't expose their items; open them and use arrow keys. Controls show up in the accessibility tree even when they're laid out at zero size, so also check `size of` the containing area (a grouped SwiftUI `Form` has no height of its own).
