@@ -103,7 +103,8 @@ jobs:
           exit 1
       - name: Page and script are served through the staging folder
         run: |
-          curl -fs http://127.0.0.1:8177/ | grep -q "<title>"
+          page=$(curl -fs http://127.0.0.1:8177/)
+          grep -q "<title>" <<< "$page"
           curl -fs http://127.0.0.1:8177/demo.md > /dev/null
       - name: App passes the same whisper-server flags as ./followspot
         run: |
@@ -122,7 +123,7 @@ jobs:
             writeFileSync("clip.wav", encodeWav(samples));'
           out=$(curl -fs http://127.0.0.1:8177/inference -F file=@clip.wav -F response_format=json)
           echo "$out"
-          echo "$out" | grep -qiE "quick|test|prompter"
+          grep -qiE "quick|test|prompter" <<< "$out"
       - name: Quitting the app stops its server
         run: |
           osascript -e 'tell application "Followspot" to quit'
