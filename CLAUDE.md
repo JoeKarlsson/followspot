@@ -4,6 +4,8 @@ Voice-following browser teleprompter. `whisper-server` (whisper.cpp) does double
 
 Area detail loads from `.claude/rules/` when you touch matching files: `macos.md` (the Swift app), `page.md` (`public/`, `tools/`, the launcher), `ci-tests.md` (CI, tests, fixtures).
 
+Read DESIGN.md before any visual change; update it in the same commit.
+
 ## Commands
 
 ```bash
