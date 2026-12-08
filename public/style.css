@@ -178,10 +178,28 @@ body.hide-hud #hud {
   max-width: calc(100vw - 32px);
 }
 
-body.show-toolbar #toolbar {
+body.show-toolbar #toolbar,
+#toolbar:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
   transform: translate(-50%, 0);
+}
+
+/* Keyboard focus: the accent ring, offset so it stays visible on the
+   yellow primary button. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--now);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #toolbar,
+  body.show-toolbar #toolbar {
+    transform: translate(-50%, 0);
+    transition: opacity 0.2s;
+  }
 }
 
 #toolbar .controls {
@@ -237,9 +255,11 @@ body.show-toolbar #toolbar {
 body.camera-on #toolbar .camera-only {
   display: inline-flex;
 }
+/* #8c8c8c is the darkest gray at 4.5:1 on the toolbar even over a bright
+   camera self-view showing through its 6% transparency. */
 #toolbar .keys {
   margin-top: 8px;
-  color: #777;
+  color: #8c8c8c;
   font-size: 11px;
   text-align: center;
 }

@@ -181,10 +181,20 @@ main {
     "SF Mono",
     Menlo,
     monospace;
-  outline: none;
 }
-#editor:focus {
-  border-color: #5a5a5a;
+
+/* Keyboard focus: the accent ring, offset so it stays visible on the
+   yellow primary button. The editor's sits on its border. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+#offline a:focus-visible {
+  outline: 2px solid var(--now);
+  outline-offset: 2px;
+}
+#editor:focus-visible {
+  outline: 2px solid var(--now);
+  outline-offset: -1px;
 }
 
 #script {
@@ -269,9 +279,10 @@ main {
   border-radius: 6px;
   padding: 4px 6px;
 }
+/* #818181: the darkest gray at 4.5:1 on the #181818 panel. */
 .keys {
   margin-top: 20px;
-  color: #777;
+  color: #818181;
   font-size: 12px;
   line-height: 1.5;
 }

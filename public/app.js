@@ -2,6 +2,7 @@ import { align, buildTokens, parseScript, tokenizeHeard } from "./align.js";
 import { createDecimator, createRing, encodeWav, RATE, rms } from "./audio.js";
 import { rememberPosition, restorePosition } from "./positions.js";
 import { applySetting, CHANNEL, keyAction } from "./remote.js";
+import { scrollStep } from "./scroll.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -231,6 +232,8 @@ function paintWords(force = false) {
 
 let scrollY = 0;
 let snap = true; // jump straight to the target instead of easing (load, keys)
+// Read every frame, so turning Reduce Motion on applies without a reload.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function frame(ts) {
   const dt = Math.min(0.1, (ts - (frame.last || ts)) / 1000);
@@ -250,7 +253,7 @@ function frame(ts) {
     // Center the current line on the reading line (your eye level at the lens).
     const target =
       ($("stage").clientHeight * settings.readingLine) / 100 - (w.offsetTop + w.offsetHeight / 2);
-    scrollY = snap ? target : scrollY + (target - scrollY) * Math.min(1, dt * 6);
+    scrollY = scrollStep(scrollY, target, dt, snap || reduceMotion.matches);
     snap = false;
     $("scroller").style.transform = `translate(-50%, ${scrollY}px)`;
   }

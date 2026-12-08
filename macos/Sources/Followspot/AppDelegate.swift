@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
   private let server = Server()
   private let settings = AppSettings.shared
   private var prompter: PrompterWindow!
@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private let modelList = ModelList()
   private var settingsWindow: NSWindow?
   private var listening = false
+  private var mirror = false  // the page's Mirror and Camera, for the Prompter menu's checkmarks
+  private var camera = false
   private var awake: NSObjectProtocol?  // held while listening keeps the display on
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -225,6 +227,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     switch type {
     case "listening":
       setListening(body["on"] as? Bool ?? false)
+      return nil
+    case "view":
+      mirror = body["mirror"] as? Bool ?? false
+      camera = body["camera"] as? Bool ?? false
       return nil
     case "scripts.list":
       return Scripts.listReply(current: Staging.currentScript)
@@ -485,6 +491,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     view.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
       .keyEquivalentModifierMask = [.command, .control]
 
+    // The prompter's commands, showing the page's own keys. KeyListMenu never
+    // takes those keys: the page handles them, and in the script editor they
+    // must stay typing.
+    let prompterItem = main.addItem(withTitle: "Prompter", action: nil, keyEquivalent: "")
+    let prompterMenu = KeyListMenu(title: "Prompter")
+    prompterItem.submenu = prompterMenu
+    let commands: [(title: String, action: String, key: Int)?] = [
+      ("Start Listening", "listen", 0x20), nil, ("Restart", "restart", 0x72), nil,
+      ("Previous Word", "wordPrev", NSLeftArrowFunctionKey), ("Next Word", "wordNext", NSRightArrowFunctionKey),
+      ("Previous Paragraph", "paraPrev", NSUpArrowFunctionKey), ("Next Paragraph", "paraNext", NSDownArrowFunctionKey),
+      nil, ("Mirror", "mirror", 0x6D), ("Camera", "camera", 0x63), nil,
+      ("Bigger Text", "bigger", 0x2B), ("Smaller Text", "smaller", 0x2D),
+    ]
+    for command in commands {
+      guard let command else {
+        prompterMenu.addItem(.separator())
+        continue
+      }
+      let key = String(Character(UnicodeScalar(command.key)!))
+      let item = prompterMenu.addItem(withTitle: command.title, action: #selector(prompterAction), keyEquivalent: key)
+      item.keyEquivalentModifierMask = []
+      item.representedObject = command.action
+      item.target = self
+    }
+
     let model = main.addItem(withTitle: "Model", action: nil, keyEquivalent: "")
     model.submenu = modelMenu
     modelMenu.delegate = self
@@ -505,10 +536,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     NSApp.mainMenu = main
   }
 
+  @objc private func prompterAction(_ sender: NSMenuItem) {
+    guard let action = sender.representedObject as? String else { return }
+    prompter.send(["type": "action", "name": action])
+  }
+
+  func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    guard item.action == #selector(prompterAction) else { return true }
+    switch item.representedObject as? String {
+    case "listen": item.title = listening ? "Pause Listening" : "Start Listening"
+    case "mirror": item.state = mirror ? .on : .off
+    case "camera": item.state = camera ? .on : .off
+    default: break
+    }
+    return prompter.isShowingPage
+  }
+
   private func submenu(of menu: NSMenu, _ title: String) -> NSMenu {
     let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
     let sub = NSMenu(title: title)
     item.submenu = sub
     return sub
   }
+}
+
+// A menu that lists keys without taking them: the prompter page owns its
+// plain-key shortcuts, so this one never claims a key press.
+final class KeyListMenu: NSMenu {
+  override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
 }

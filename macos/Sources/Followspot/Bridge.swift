@@ -17,19 +17,28 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     self.handler = handler
   }
 
-  // Relays listening on/off (for keeping the display awake) and exposes
+  // Relays listening on/off (for keeping the display awake) and Mirror and
+  // Camera (for the Prompter menu's checkmarks), and exposes
   // followspotApp.send(message) to native code.
   static let userScript = WKUserScript(
     source: """
       (() => {
         const channel = new BroadcastChannel("followspot");
+        const post = (message) => window.webkit.messageHandlers.followspot.postMessage(message).catch(() => {});
         let listening = null;
+        let view = null;
         channel.addEventListener("message", ({ data }) => {
-          if (data?.type !== "state" || data.listening === listening) return;
-          listening = data.listening;
-          window.webkit.messageHandlers.followspot
-            .postMessage({ type: "listening", on: listening })
-            .catch(() => {});
+          if (data?.type !== "state") return;
+          if (data.listening !== listening) {
+            listening = data.listening;
+            post({ type: "listening", on: listening });
+          }
+          const mirror = data.settings?.mirror === true;
+          const camera = data.settings?.camera === true;
+          if (view?.mirror !== mirror || view?.camera !== camera) {
+            view = { mirror, camera };
+            post({ type: "view", mirror, camera });
+          }
         });
         window.followspotApp = { send: (message) => channel.postMessage(message) };
       })();

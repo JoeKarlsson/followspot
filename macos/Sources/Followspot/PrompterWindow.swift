@@ -24,7 +24,11 @@ final class PrompterWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
     config.mediaTypesRequiringUserActionForPlayback = []  // camera self-view
     webView = WKWebView(frame: .zero, configuration: config)
     webView.isInspectable = true  // Safari > Develop, for debugging the page
-    window = Self.makeWindow(title: "Followspot", size: NSSize(width: 1200, height: 800), autosave: "Prompter")
+    // 640x400 is the smallest that keeps the wrapped toolbar on screen and
+    // below the status panel (measured in WebKit).
+    window = Self.makeWindow(
+      title: "Followspot", size: NSSize(width: 1200, height: 800), minSize: NSSize(width: 640, height: 400),
+      autosave: "Prompter")
     super.init()
     webView.uiDelegate = self
     webView.navigationDelegate = self
@@ -34,7 +38,9 @@ final class PrompterWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
   var isShowingPage: Bool { window.contentView === webView }
 
   func showStatus(_ title: String, detail: String? = nil, busy: Bool = true, buttons: [StatusButton] = []) {
-    window.contentView = NSHostingView(rootView: StatusView(title: title, detail: detail, busy: busy, buttons: buttons))
+    let status = NSHostingView(rootView: StatusView(title: title, detail: detail, busy: busy, buttons: buttons))
+    status.sizingOptions = []  // by default it rewrites the window's minimum size to its own
+    window.contentView = status
   }
 
   func load(_ url: URL) {
@@ -150,8 +156,11 @@ final class PrompterWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
     popup.uiDelegate = self
     popup.navigationDelegate = self
     popup.isInspectable = true
+    // The header wraps to three rows below 640 wide; 480 tall leaves room
+    // for the script above the stacked settings panel.
     let win = Self.makeWindow(
-      title: "Followspot Controls", size: NSSize(width: 1000, height: 800), autosave: "Controls")
+      title: "Followspot Controls", size: NSSize(width: 1000, height: 800), minSize: NSSize(width: 640, height: 480),
+      autosave: "Controls")
     win.contentView = popup
     win.delegate = self
     win.sharingType = window.sharingType
@@ -232,12 +241,13 @@ final class PrompterWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
     webView.reload()
   }
 
-  private static func makeWindow(title: String, size: NSSize, autosave: String) -> NSWindow {
+  private static func makeWindow(title: String, size: NSSize, minSize: NSSize, autosave: String) -> NSWindow {
     let win = NSWindow(
       contentRect: NSRect(origin: .zero, size: size),
       styleMask: [.titled, .closable, .miniaturizable, .resizable],
       backing: .buffered, defer: false)
     win.title = title
+    win.contentMinSize = minSize
     win.isReleasedWhenClosed = false
     win.backgroundColor = .black
     win.collectionBehavior.insert(.fullScreenPrimary)

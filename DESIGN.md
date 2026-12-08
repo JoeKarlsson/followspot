@@ -22,7 +22,7 @@ It is not a branded app. There are no gradients, glows, illustrations, icon tile
 | reading line | `rgba(255, 216, 77, 0.25)` | 2px reading-line rule | `public/style.css` `#reading-line` |
 | word hover | `rgba(255, 216, 77, 0.18)` | Background of a word under the pointer | `public/style.css` `.w:hover` |
 | HUD | `rgba(20, 20, 20, 0.8)`, text `#aaa` | Status panel, top left | `public/style.css` `#hud` |
-| Toolbar | `rgba(24, 24, 24, 0.94)`, border `#333`, text `#ddd`, labels `#999`, key hints `#777` | Hover control bar | `public/style.css` `#toolbar` |
+| Toolbar | `rgba(24, 24, 24, 0.94)`, border `#333`, text `#ddd`, labels `#999`, key hints `#8c8c8c` (4.5:1 even with a bright camera showing through) | Hover control bar | `public/style.css` `#toolbar` |
 | Button | `#2a2a2a`, border `#3a3a3a`, text `#eee`; hover `#353535` | Toolbar buttons | `public/style.css` |
 | Toggle on | `#4a3f12` fill, `--now` border and text | Camera / Mirror when on | `public/style.css` `button.toggle.on` |
 | Dialog | `#161616`, border `#333`; fields `#222` with `#444` border | Settings dialog (S key) | `public/style.css` `dialog` |
@@ -42,7 +42,9 @@ Same `--fg`, `--read`, `--cue`, `--now` as the prompter, plus:
 | `--panel` | `#181818` | Header and settings side panel | `public/control.css` |
 | `--line` | `#333` | Borders between header, script and panel | `public/control.css` |
 | `--dim` | `#999` | Latency, section headings, slider values, save state | `public/control.css` |
-| Editor | `#0b0b0b`, border `--line`, focus border `#5a5a5a` | Script text editor | `public/control.css` `#editor` |
+| Editor | `#0b0b0b`, border `--line` | Script text editor | `public/control.css` `#editor` |
+| Key hints | `#818181` (4.5:1 on `#181818`) | Shortcut line under the settings panel | `public/control.css` `.keys` |
+| Focus ring | 2px solid `--now`, 2px offset (editor: -1px, on its border) | Keyboard focus on buttons, inputs, selects, the editor | both CSS files |
 | Current word | `#000` on `--now` | Current word is a filled yellow chip here, not yellow text | `public/control.css` `.w.now` |
 | Save state | dirty `--now`, error `#ff8a8a` | "Unsaved" / save error text | `public/control.css` |
 | Offline banner | `#3a1a1a` fill, `#ffb3b3` text, link `--now` | "The prompter isn't open" | `public/control.css` `#offline` |
@@ -93,8 +95,8 @@ No web fonts are loaded; the page uses whatever system font the browser or WKWeb
 - One breakpoint, `max-width: 720px`: the panel moves under the script, full width, `max-height: 45vh`.
 
 **Native windows:**
-- Prompter `NSWindow`: 1200x800 default, resizable, full-screen primary, frame autosaved as "Prompter" so it reopens on the prompter display (`PrompterWindow.swift`).
-- Control window: 1000x800 default, resizable, autosaved as "Controls" (`PrompterWindow.swift`).
+- Prompter `NSWindow`: 1200x800 default, minimum content size 640x400 (the smallest where the wrapped toolbar stays on screen and below the status panel, measured in WebKit), resizable, full-screen primary, frame autosaved as "Prompter" so it reopens on the prompter display (`PrompterWindow.swift`).
+- Control window: 1000x800 default, minimum content size 640x480 (header in two rows, room for the script above the stacked panel), resizable, autosaved as "Controls" (`PrompterWindow.swift`).
 - Settings: fixed 560x500, titled and closable only (`SettingsView.swift`, `AppDelegate.swift` `showSettings`).
 - Model sheet: 480pt wide, 24pt padding, 14pt spacing (`Views.swift` `DownloadView`).
 - Status view: 40pt padding, 16pt spacing, detail box up to 640x240 (`Views.swift` `StatusView`).
@@ -123,11 +125,11 @@ The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3e
 
 | Variant | Rest | Hover | Pressed | Keyboard focus | Disabled |
 | --- | --- | --- | --- | --- | --- |
-| Default | `#2a2a2a` fill, `#3a3a3a` border, `#eee` text | `#353535` fill | not styled | browser default ring | not styled |
-| Primary (Listen) | `#ffd84d` fill and border, black 600 text | no change (the `.primary` rule comes after `:hover` and wins) | not styled | browser default ring | not styled |
-| Toggle, off | as Default | `#353535` | not styled | browser default ring | not styled |
-| Toggle, on (Camera, Mirror, Edit, Status box) | `#4a3f12` fill, yellow border and text | no change (`.toggle.on` outranks `:hover`) | not styled | browser default ring | not styled |
-| Dialog Done | yellow fill, black 600 text, full width | not styled | not styled | browser default ring | not styled |
+| Default | `#2a2a2a` fill, `#3a3a3a` border, `#eee` text | `#353535` fill | not styled | 2px `#ffd84d` ring, 2px offset | not styled |
+| Primary (Listen) | `#ffd84d` fill and border, black 600 text | no change (the `.primary` rule comes after `:hover` and wins) | not styled | 2px `#ffd84d` ring, 2px offset | not styled |
+| Toggle, off | as Default | `#353535` | not styled | 2px `#ffd84d` ring, 2px offset | not styled |
+| Toggle, on (Camera, Mirror, Edit, Status box) | `#4a3f12` fill, yellow border and text | no change (`.toggle.on` outranks `:hover`) | not styled | 2px `#ffd84d` ring, 2px offset | not styled |
+| Dialog Done | yellow fill, black 600 text, full width | not styled | not styled | 2px `#ffd84d` ring, 2px offset | not styled |
 
 ### Script words (`public/style.css`, `public/control.css`)
 
@@ -145,10 +147,10 @@ The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3e
 
 | Control | Rest | Focus | Disabled | Source |
 | --- | --- | --- | --- | --- |
-| Range | `accent-color: #ffd84d`, 110px in the toolbar, full width in the panel | browser default | not styled | both CSS files |
-| Checkbox | `accent-color: #ffd84d` (panel) | browser default | not styled | `public/control.css` |
-| Select / number / text input | `#222` fill, `#444` border, 6px radius | browser default | not styled | both CSS files |
-| Editor textarea | `#0b0b0b`, `--line` border | border `#5a5a5a`, `outline: none` | n/a | `public/control.css` |
+| Range | `accent-color: #ffd84d`, 110px in the toolbar, full width in the panel | 2px `#ffd84d` ring, 2px offset | not styled | both CSS files |
+| Checkbox | `accent-color: #ffd84d` (panel) | 2px `#ffd84d` ring, 2px offset | not styled | `public/control.css` |
+| Select / number / text input | `#222` fill, `#444` border, 6px radius | 2px `#ffd84d` ring, 2px offset | not styled | both CSS files |
+| Editor textarea | `#0b0b0b`, `--line` border | 2px `#ffd84d` ring on its border (offset -1px) | n/a | `public/control.css` |
 
 ### Status indicators
 
@@ -172,7 +174,7 @@ The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3e
 
 | Control | Where | Notes |
 | --- | --- | --- |
-| Menu bar | `AppDelegate.swift` `buildMenus` | Followspot (About, Check for Updates…, Settings… ⌘,, Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q), File (Open Script… ⌘O, Open Recent, Show Scripts Folder, Close Window ⌘W), Edit (Undo ⌘Z, Redo ⇧⌘Z, Cut, Copy, Paste, Select All), View (Control Window ⌘K, Reload Page ⌘R, Enter Full Screen ⌃⌘F), Model (installed models, VAD toggle, Download Model…, Add Model File…, Show Models Folder), Window (Minimize ⌘M, Zoom, Bring All to Front), Help (Followspot README, Show Server Log) |
+| Menu bar | `AppDelegate.swift` `buildMenus` | Followspot (About, Check for Updates…, Settings… ⌘,, Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q), File (Open Script… ⌘O, Open Recent, Show Scripts Folder, Close Window ⌘W), Edit (Undo ⌘Z, Redo ⇧⌘Z, Cut, Copy, Paste, Select All), View (Control Window ⌘K, Reload Page ⌘R, Enter Full Screen ⌃⌘F), Prompter (Start/Pause Listening Space, Restart R, Previous/Next Word ←/→, Previous/Next Paragraph ↑/↓, Mirror M and Camera C with checkmarks, Bigger/Smaller Text +/−; a `KeyListMenu` that shows the page's keys but never takes them, so typing in the editor stays typing; greyed until the page is up), Model (installed models, VAD toggle, Download Model…, Add Model File…, Show Models Folder), Window (Minimize ⌘M, Zoom, Bring All to Front), Help (Followspot README, Show Server Log) |
 | Settings window | `SettingsView.swift` | `TabView` with General (gearshape), Devices (mic), Speech (waveform), Advanced (wrench.and.screwdriver) SF Symbols; each tab a `.formStyle(.grouped)` Form with `Section`s, `Toggle`s, `Picker`s, a `Slider` (camera opacity 5 to 80), `LabeledContent`, and `.caption` `.secondary` hint text under controls |
 | Model sheet | `Views.swift` `DownloadView` | Radio-group `Picker` (name · size · installed, caption note below), optional VAD `Toggle`, linear `ProgressView` with caption status, red error text, Cancel (`.cancelAction`) and Download/Use (`.defaultAction`); controls disabled while downloading |
 | Status view | `Views.swift` `StatusView` | Large `ProgressView` while busy, `.title2` title, selectable monospaced caption detail in a scroll box, a row of plain `Button`s |
@@ -183,14 +185,14 @@ The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3e
 
 | What | Duration / easing | Source |
 | --- | --- | --- |
-| Script scroll to the reading line | per-frame exponential approach, `scrollY += (target - scrollY) * min(1, dt * 6)` (about 1/6 s time constant); snaps with no easing on load and after key jumps (`snap = true`) | `public/app.js` `frame` |
+| Script scroll to the reading line | per-frame exponential approach (about 1/6 s time constant); snaps with no easing on load, after key jumps, and always under reduced motion | `public/scroll.js` `scrollStep`, `public/app.js` `frame` |
 | Word color change (unread, read, now) | `transition: color 0.15s` (default ease) | `public/style.css` `.w` |
 | Toolbar show / hide | `opacity 0.2s, transform 0.2s`, 12px slide up; hides 2.5 s after the last mouse move | `public/style.css`, `public/app.js` |
 | Coast | display creeps forward at `coast` words/s (default 1.5) after 1.5 s with no match, at most 10 tokens ahead | `public/app.js` |
 
 Nothing else animates: no load animations, no hover motion, no transitions in the control window. Native views use system transitions only.
 
-**Reduced motion:** not handled. There is no `prefers-reduced-motion` rule in `public/`; the scroll ease and toolbar slide run regardless. The scroll is functional (it is the product), so a reduced-motion mode would likely mean snapping line to line, which is a design decision not yet made.
+**Reduced motion:** with `prefers-reduced-motion: reduce` (macOS Reduce Motion), the script snaps to the reading line instead of easing (read every frame, so it applies without a reload) and the toolbar fades without its 12px slide (`public/app.js`, `public/style.css`).
 
 ## 8. Do's and don'ts
 
@@ -209,21 +211,18 @@ There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the 
 
 ## 9. Example prompts
 
-1. "Add a 'Hide cues' button to the prompter toolbar in `public/index.html`: a `button.toggle` like Mirror (`#2a2a2a` fill, `#3a3a3a` border, 7px radius; on state `#4a3f12` fill with `#ffd84d` border and text), wired to the existing `showCues` setting in `app.js`. Add the key to the `.keys` hint line in 11px `#777`."
+1. "Add a 'Hide cues' button to the prompter toolbar in `public/index.html`: a `button.toggle` like Mirror (`#2a2a2a` fill, `#3a3a3a` border, 7px radius; on state `#4a3f12` fill with `#ffd84d` border and text), wired to the existing `showCues` setting in `app.js`. Add the key to the `.keys` hint line in 11px `#8c8c8c`."
 2. "Add a 'Countdown' section to the control window's settings panel in `public/control.html`: an uppercase 12px `--dim` `h2` like 'Display', then a `label` row with a range input (`accent-color: #ffd84d`) and a tabular-nums `output`. Keep the panel 300px wide and make sure it still stacks under the script below 720px."
 3. "Add a toggle to Settings > General in `SettingsView.swift`: a SwiftUI `Toggle` in the 'Recording' `Section`, with a `.caption` `.secondary` hint line under it, bound to a new `@Published` property on `AppSettings` (an `ObservableObject`, no `@State`). Add a matching menu item in `AppDelegate.swift` so the command is reachable from the menu bar."
 
 ## 10. Known gaps
 
-- **Keyboard focus is not styled** on page buttons, sliders, selects or inputs; they rely on the browser's default ring, which was not checked against the dark fills. The editor removes its outline and only shifts its border from `#333` to `#5a5a5a`.
 - **Pressed and disabled states are not styled** for page buttons and inputs.
 - **Primary and active-toggle hover** do not change at all, so there is no hover feedback on Listen or on a toggle that is on.
-- **No reduced-motion handling** in `public/` (see Motion).
 - **No light appearance or Increase Contrast variant** for the page; it is dark only by design. The native Status view forces dark.
-- **Prompter commands are not in the menu bar.** Listen, Restart, word and paragraph moves, Mirror, Camera and text size live only in the page (keys, toolbar) and the global hotkeys; the HIG wants every command in the menu bar.
-- **No minimum window size** is set on the prompter, control or model windows (`PrompterWindow.swift`), so they can be shrunk until the toolbar wraps off screen.
 - **Window titles are fixed** ("Followspot", "Followspot Controls"); the open script shows as the prompter's subtitle (`AppDelegate.swift`), not in the control window.
-- **The toolbar is hover-only** (mouse move to show). Every toolbar action has a key, but there is no way to bring the toolbar up from the keyboard.
-- **Low-contrast small text**: key hints `#777` at 11px on `rgba(24,24,24,0.94)` and 12px on `#181818` are about 4:1, under WCAG AA 4.5:1 for small text. Read words `#6b6b6b` on black (about 3.9:1) are dim on purpose.
+- **The toolbar shows on mouse move**, and also while a control in it has keyboard focus (Option-Tab in WebKit, or Tab with Full Keyboard Access).
+- **Dim text by design**: read words `#6b6b6b` on black (about 3.9:1) and the italic heard line `#777` (about 4:1 on the HUD and panel) are under 4.5:1; key hints were raised to pass.
+- **Minimum window sizes** apply to resizing by the user (`contentMinSize`); an accessibility resize ignores them, so they were not confirmed in the running app.
 - The Settings window is a SwiftUI `TabView` in a plain `NSWindow`, not a SwiftUI `Settings` scene with a toolbar of panes; how it renders was not captured for this file.
-- None of this was checked in a running app; values are read from the code.
+- Checked in the running app (2026-12-08): the Prompter menu items and their keys, Prompter > Mirror flipping the page. Checked in Playwright WebKit: focus rings, key-hint colors, the reduced-motion toolbar. Everything else is read from the code.
