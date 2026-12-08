@@ -88,20 +88,25 @@ No web fonts are loaded; the page uses whatever system font the browser or WKWeb
 - HUD: fixed top left at 12px, `max-width: 28vw`. Toolbar: fixed, centered, 16px from the bottom, `max-width: calc(100vw - 32px)`, controls wrap (`flex-wrap`, gap 8px x 14px).
 - Settings dialog: `width: min(460px, 92vw)`.
 - Camera self-view fills the whole window (`object-fit: cover`) behind the text at `--camera-opacity`, default 25%.
-- No breakpoints: everything scales from viewport units, which is what a prompter display needs. At 2560px the column is still 56vw (about 1430px) of 64px text.
 
 **Control window (`public/control.css`):**
 - Header (status row, heard line, nav buttons, script bar) over a two-pane `main`: script pane (flex 1, padding 24px 28px, `max-width: 44em` text) and a 300px settings panel on the right.
-- One breakpoint, `max-width: 720px`: the panel moves under the script, full width, `max-height: 45vh`.
 
-**Native windows:**
-- Prompter `NSWindow`: 1200x800 default, minimum content size 640x400 (the smallest where the wrapped toolbar stays on screen and below the status panel, measured in WebKit), resizable, full-screen primary, frame autosaved as "Prompter" so it reopens on the prompter display (`PrompterWindow.swift`).
-- Control window: 1000x800 default, minimum content size 640x480 (header in two rows, room for the script above the stacked panel), resizable, autosaved as "Controls" (`PrompterWindow.swift`).
-- Settings: fixed 560x500, titled and closable only (`SettingsView.swift`, `AppDelegate.swift` `showSettings`).
+**Native windows:** sizes are under Responsive behavior.
 - Model sheet: 480pt wide, 24pt padding, 14pt spacing (`Views.swift` `DownloadView`).
 - Status view: 40pt padding, 16pt spacing, detail box up to 640x240 (`Views.swift` `StatusView`).
 
-## 5. Shapes and depth
+## 5. Responsive behavior
+
+Followspot is a Mac app: the page only ever runs in its two resizable windows (or a desktop browser with `npm start`). Phones and touch are not a target.
+
+- **Breakpoints:** the prompter has none; it scales from viewport units, which is what a prompter display needs: column `--column-width` in vw (`public/app.js:52`), HUD `max-width: 28vw` (`public/style.css:147`), toolbar `max-width: calc(100vw - 32px)` with wrapping controls (`public/style.css:178`), Settings dialog `min(460px, 92vw)` (`public/style.css:337`). The control window has one, `max-width: 720px` (`public/control.css:291`): the 300px settings panel moves under the script, full width, `max-height: 45vh`.
+- **Narrow windows (390 and 320 px):** measured headless in WebKit (2026-12-08), neither page scrolls sideways at 320, 390, 1440 or 2560 px. The prompter `body` and `#stage` are `overflow: hidden` (`public/style.css:25`, `:37`), so at 64px text a 56vw column holds about one word per line and a word wider than the column runs past it: in the demo script "Authorization" ends at 455px in a 320px window (cut off by the window edge, no scroll) and at 526px in a 640px window (past the column, still on screen). Words never break mid-word. The toolbar wraps to six rows and stays on screen. The control window stacks header, script and settings in one column. The app never gets this narrow: see the native minimums below.
+- **Wide (2560 px):** no max width; the prompter column stays 56vw (about 1430px) of 64px text centered on the lens, black on both sides. The control window's script text stops at `max-width: 44em` and the panel stays 300px; the rest is `#111` background.
+- **Touch:** none. The page is driven by mouse, keyboard, presentation clickers and foot pedals (PageUp/PageDown, b, `.` in `public/remote.js`) and the global hotkeys. Buttons are 26px tall in the prompter toolbar and 31px in the control window (measured), checkboxes 12px: fine for a pointer, under 44px for a finger. No `(hover: hover)` or `(pointer: coarse)` rules.
+- **Native windows** (`macos/Sources/Followspot/PrompterWindow.swift`): the prompter opens at 1200x800 with a minimum content size of 640x400 (`:30`, `contentMinSize` at `:250`), the smallest where the wrapped toolbar stays on screen and below the status panel (measured in WebKit). The control window opens at 1000x800 with a minimum of 640x480 (`:162`): header in two rows, room for the script above the stacked panel. Both are resizable, reflow through the CSS above, are full-screen primary (`:253`) and autosave their frames ("Prompter", "Controls") so the prompter reopens on the prompter display. Settings is a fixed 560x500, titled and closable only, not resizable (`SettingsView.swift:89`, `AppDelegate.swift:163`). No split-view handling beyond what full-screen primary gives.
+
+## 6. Shapes and depth
 
 | Element | Radius | Border | Shadow | Source |
 | --- | --- | --- | --- | --- |
@@ -119,7 +124,7 @@ No web fonts are loaded; the page uses whatever system font the browser or WKWeb
 
 The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3em #000`, and only when the camera is on, to keep text legible over a bright self-view (`public/style.css`). Native views use system shapes.
 
-## 6. Components
+## 7. Components
 
 ### Page buttons (`public/style.css` `#toolbar button`, `public/control.css` `button`)
 
@@ -181,7 +186,7 @@ The only shadow anywhere is the script's `text-shadow: 0 0 0.12em #000, 0 0 0.3e
 | Alerts | `PrompterWindow.swift` | Unsaved edits: "Save your changes to …?" with Save / Cancel / Don't Save; page `alert()`/`confirm()` become `NSAlert`s |
 | Global hotkeys | `HotKeys.swift` | ⌃⌥Space listen, ⌃⌥←/→ word, ⌃⌥↑/↓ paragraph, ⌃⌥R restart; listed as caption text in Settings > General |
 
-## 7. Motion
+## 8. Motion
 
 | What | Duration / easing | Source |
 | --- | --- | --- |
@@ -194,7 +199,7 @@ Nothing else animates: no load animations, no hover motion, no transitions in th
 
 **Reduced motion:** with `prefers-reduced-motion: reduce` (macOS Reduce Motion), the script snaps to the reading line instead of easing (read every frame, so it applies without a reload) and the toolbar fades without its 12px slide (`public/app.js`, `public/style.css`).
 
-## 8. Do's and don'ts
+## 9. Do's and don'ts
 
 There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the code's own comments:
 
@@ -209,13 +214,13 @@ There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the 
 - **Don't** remove the zero-gain node that routes the recorder worklet to `destination` (`.claude/rules/page.md`).
 - **Don't** use `@State` or Swift macros in views: the app builds with the Command Line Tools only, so view state lives in `ObservableObject`s (`.claude/rules/macos.md`).
 
-## 9. Example prompts
+## 10. Example prompts
 
 1. "Add a 'Hide cues' button to the prompter toolbar in `public/index.html`: a `button.toggle` like Mirror (`#2a2a2a` fill, `#3a3a3a` border, 7px radius; on state `#4a3f12` fill with `#ffd84d` border and text), wired to the existing `showCues` setting in `app.js`. Add the key to the `.keys` hint line in 11px `#8c8c8c`."
 2. "Add a 'Countdown' section to the control window's settings panel in `public/control.html`: an uppercase 12px `--dim` `h2` like 'Display', then a `label` row with a range input (`accent-color: #ffd84d`) and a tabular-nums `output`. Keep the panel 300px wide and make sure it still stacks under the script below 720px."
 3. "Add a toggle to Settings > General in `SettingsView.swift`: a SwiftUI `Toggle` in the 'Recording' `Section`, with a `.caption` `.secondary` hint line under it, bound to a new `@Published` property on `AppSettings` (an `ObservableObject`, no `@State`). Add a matching menu item in `AppDelegate.swift` so the command is reachable from the menu bar."
 
-## 10. Known gaps
+## 11. Known gaps
 
 - **Pressed and disabled states are not styled** for page buttons and inputs.
 - **Primary and active-toggle hover** do not change at all, so there is no hover feedback on Listen or on a toggle that is on.
