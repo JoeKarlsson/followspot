@@ -6,7 +6,21 @@ A voice-following teleprompter that runs in your browser and listens with a loca
 
 Your audio never leaves your machine. The page sends it to a whisper.cpp server bound to `127.0.0.1`, and that's the only place it goes. Unlike browser speech recognition, you pick the model, from `base.en` on a laptop to `large-v3-turbo` on a fast Mac. This repo has the page, the `./followspot` launcher and a native macOS app.
 
+**Website and download:** [followspot.joekarlsson.com](https://followspot.joekarlsson.com/)
+
 ![Followspot tracking a spoken script: read words dim, the current word is highlighted, and the page scrolls to keep it on the reading line](docs/demo.gif)
+
+## Features
+
+- **Follows your voice.** It keeps up through flubs, skipped sentences and ad-libs, and waits when you pause.
+- **Runs on your machine.** whisper.cpp listens on `127.0.0.1`, with no account, no cloud speech service and no telemetry. Pick any Whisper model.
+- **Your camera behind the words**, dimmed, so you can check your framing and eye line as you read.
+- **Mirror mode** for beam-splitter prompters, with the column centered on the lens.
+- **Click a word to retake.** It remembers your place in each script.
+- **Shortcuts, clickers and foot pedals.** The ⌃⌥ shortcuts work even with your recorder in front.
+- **Hidden from screen recordings**, optionally, in the Mac app.
+- **Plain Markdown scripts.** Save in any editor and the prompter updates live. `[Cues]` show on screen but are never listened for.
+- **A native Mac app** (Apple silicon), or the browser version on Linux and Intel Macs.
 
 ## Quick start
 
