@@ -11,6 +11,7 @@ enum Staging {
         domain: "Followspot", code: 1,
         userInfo: [NSLocalizedDescriptionKey: "The prompter page (public/) is missing from the app."])
     }
+    try Paths.createDirectories()
     let fm = FileManager.default
     for item in (try? fm.contentsOfDirectory(atPath: Paths.www.path)) ?? [] {
       try fm.removeItem(at: Paths.www.appendingPathComponent(item))
@@ -62,7 +63,9 @@ enum Staging {
     throw Scripts.error("“\(name)” no longer exists.")
   }
 
+  // Also runs for a Finder open that arrives before prepare().
   private static func link(_ script: URL) throws {
+    try Paths.createDirectories()
     let dest = Paths.www.appendingPathComponent("current.md")
     try? FileManager.default.removeItem(at: dest)
     try FileManager.default.createSymbolicLink(at: dest, withDestinationURL: script.standardizedFileURL)

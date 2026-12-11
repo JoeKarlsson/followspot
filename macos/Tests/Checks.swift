@@ -80,10 +80,34 @@ func bridgeReplies() throws {
   expect(saved["saved"] as? String == "/tmp/Some script.md", "save reply carries the path as a string")
   expect(JSONSerialization.isValidJSONObject(saved), "save reply is JSON")
   expect(JSONSerialization.isValidJSONObject(Scripts.saveReply(.conflict, url)), "conflict reply is JSON")
-  let list = Scripts.listReply(current: url)
+  let list = try Scripts.listReply(current: url)
   expect(JSONSerialization.isValidJSONObject(list), "list reply is JSON")
   expect(list["current"] as? String == "/tmp/Some script.md", "list reply names the open script")
-  expect(JSONSerialization.isValidJSONObject(Scripts.listReply(current: nil)), "list reply with no script is JSON")
+  expect(JSONSerialization.isValidJSONObject(try Scripts.listReply(current: nil)), "list reply with no script is JSON")
+}
+
+// An unreadable scripts folder used to list as empty, so the control window
+// said "No scripts in … yet" instead of the error.
+func unreadableScriptsFolder() throws {
+  let settings = AppSettings.shared
+  let saved = settings.scriptsFolder
+  defer { settings.scriptsFolder = saved }
+  let file = try tempDir().appendingPathComponent("not-a-folder")
+  try Data().write(to: file)
+  settings.scriptsFolder = file.appendingPathComponent("scripts").path
+  expectThrows("listing a folder that can't be created") { _ = try Scripts.list() }
+}
+
+// A server with no PID file would outlive a crash and hold the port.
+func unrecordablePID() throws {
+  let process = Process()
+  process.executableURL = URL(fileURLWithPath: "/bin/sleep")
+  process.arguments = ["30"]
+  try process.run()
+  let missing = try tempDir().appendingPathComponent("gone/server.pid")
+  expectThrows("a PID file that can't be written") { try Server.recordPID(of: process, in: missing) }
+  expect(!process.isRunning, "stops the server it couldn't record")
+  if process.isRunning { process.terminate() }
 }
 
 func brokenScriptLinks() throws {
@@ -269,6 +293,8 @@ let dropServer = #"""
       ("script names", { scriptNames() }),
       ("conflicting saves", { try conflictingSaves() }),
       ("bridge replies", { try bridgeReplies() }),
+      ("unreadable scripts folder", { try unreadableScriptsFolder() }),
+      ("unrecordable PID", { try unrecordablePID() }),
       ("broken script links", { try brokenScriptLinks() }),
       ("versions", { versions() }),
       ("server flags", { try serverFlags() }),

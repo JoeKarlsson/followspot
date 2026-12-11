@@ -4,15 +4,11 @@ import Foundation
 // ~/Library/Application Support/Followspot, because the signed bundle is
 // read-only.
 enum Paths {
-  static let support: URL = {
-    let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent("Followspot", isDirectory: true)
-    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-    return url
-  }()
+  static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("Followspot", isDirectory: true)
 
-  static let models = subdirectory("models")
-  static let www = subdirectory("www")
+  static let models = support.appendingPathComponent("models", isDirectory: true)
+  static let www = support.appendingPathComponent("www", isDirectory: true)
   static let log = support.appendingPathComponent("server.log")
   static let pidFile = support.appendingPathComponent("server.pid")
   static let argsFile = support.appendingPathComponent("server.args")  // for macos/check-args.sh
@@ -53,9 +49,11 @@ enum Paths {
     return candidates.compactMap { $0 }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
   }
 
-  private static func subdirectory(_ name: String) -> URL {
-    let url = support.appendingPathComponent(name, isDirectory: true)
-    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-    return url
+  // Throws, so an unwritable Application Support shows its own error rather
+  // than a later "server.log couldn't be opened".
+  static func createDirectories() throws {
+    for url in [models, www] {
+      try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
   }
 }

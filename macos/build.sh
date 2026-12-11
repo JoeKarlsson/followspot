@@ -57,7 +57,7 @@ if [[ "$INSTALL" == 1 ]]; then
   # Quit a running copy first; it stops its whisper-server on the way out.
   # It asks first if the control window has unsaved edits.
   if pgrep -xq Followspot; then
-    osascript -e 'tell application "Followspot" to quit' 2>/dev/null || true
+    osascript -e 'tell application "Followspot" to quit' 2>/dev/null || true  # the pgrep loop below reports a copy that didn't quit
     for _ in $(seq 1 50); do pgrep -xq Followspot || break; sleep 0.1; done
     if pgrep -xq Followspot; then
       echo "Followspot is still running (unsaved edits?). Quit it, then run this again." >&2

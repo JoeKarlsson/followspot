@@ -44,7 +44,7 @@ final class Server {
 
     // One per line (paths can contain spaces), so CI can diff them against
     // the launcher's: macos/check-args.sh.
-    try? args.joined(separator: "\n").write(to: Paths.argsFile, atomically: true, encoding: .utf8)
+    try args.joined(separator: "\n").write(to: Paths.argsFile, atomically: true, encoding: .utf8)
     FileManager.default.createFile(atPath: Paths.log.path, contents: nil)
     let log = try FileHandle(forWritingTo: Paths.log)
     log.write("whisper-server \(args.joined(separator: " "))\n\n".data(using: .utf8)!)
@@ -63,8 +63,20 @@ final class Server {
       }
     }
     try process.run()
+    try Server.recordPID(of: process, in: Paths.pidFile)
     self.process = process
-    try? String(process.processIdentifier).write(to: Paths.pidFile, atomically: true, encoding: .utf8)
+  }
+
+  // Without the PID file, killOrphan() can't clean up after a crash and the
+  // next launch finds the port taken, so a failed write stops the server.
+  static func recordPID(of process: Process, in file: URL) throws {
+    do {
+      try String(process.processIdentifier).write(to: file, atomically: true, encoding: .utf8)
+    } catch {
+      process.terminate()
+      process.waitUntilExit()
+      throw error
+    }
   }
 
   // Flags beyond the launcher's fixed set: VAD when a model is present

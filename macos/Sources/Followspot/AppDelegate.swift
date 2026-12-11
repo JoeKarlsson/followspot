@@ -233,17 +233,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
       camera = body["camera"] as? Bool ?? false
       return nil
     case "scripts.list":
-      return Scripts.listReply(current: Staging.currentScript)
+      return try Scripts.listReply(current: Staging.currentScript)
     case "scripts.open":
       let url = URL(fileURLWithPath: body["path"] as? String ?? "")
-      guard Scripts.isOpenable(url) else { throw Scripts.error("That script isn't in the list.") }
+      guard try Scripts.isOpenable(url) else { throw Scripts.error("That script isn't in the list.") }
       openScript(url, askFirst: false)  // the control window already asked
       return nil
     case "scripts.save":
       // The file the edits belong to, which may no longer be the open one.
       let path = body["path"] as? String
       guard let script = path.map({ URL(fileURLWithPath: $0) }) ?? Staging.currentScript,
-        Scripts.isOpenable(script)
+        try Scripts.isOpenable(script)
       else { throw Scripts.error("This script isn't saved in a file yet. Save it as a new script.") }
       let result = try Scripts.save(
         body["text"] as? String ?? "", to: script, base: body["base"] as? String, force: body["force"] as? Bool == true)
@@ -392,7 +392,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
   }
 
   @objc private func showScriptsFolder(_ sender: Any?) {
-    try? FileManager.default.createDirectory(at: Scripts.folder, withIntermediateDirectories: true)
+    do {
+      try FileManager.default.createDirectory(at: Scripts.folder, withIntermediateDirectories: true)
+    } catch {
+      NSAlert(error: error).runModal()
+      return
+    }
     NSWorkspace.shared.open(Scripts.folder)
   }
 

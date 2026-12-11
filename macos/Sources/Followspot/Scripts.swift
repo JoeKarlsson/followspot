@@ -7,9 +7,10 @@ import Foundation
 enum Scripts {
   static var folder: URL { AppSettings.shared.scriptsURL }
 
-  static func list() -> [URL] {
-    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let items = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+  // Throws rather than returning [], which the page would show as an empty folder.
+  static func list() throws -> [URL] {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let items = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     return items
       .filter { ["md", "txt"].contains($0.pathExtension.lowercased()) }
       .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
@@ -54,9 +55,9 @@ enum Scripts {
     result == .conflict ? ["conflict": true] : ["saved": url.path(percentEncoded: false)]
   }
 
-  static func listReply(current: URL?) -> [String: Any] {
+  static func listReply(current: URL?) throws -> [String: Any] {
     let current = current?.standardizedFileURL
-    var scripts: [[String: String]] = list().map {
+    var scripts: [[String: String]] = try list().map {
       ["name": $0.lastPathComponent, "path": $0.path(percentEncoded: false)]
     }
     // A script opened from elsewhere (⌘O) still shows, so it can be edited.
@@ -72,9 +73,9 @@ enum Scripts {
   }
 
   // Paths the page may ask to open: ones it was shown, or the open one.
-  static func isOpenable(_ url: URL) -> Bool {
+  static func isOpenable(_ url: URL) throws -> Bool {
     let path = url.standardizedFileURL.path
-    let known = list() + Staging.recentScripts + [Staging.currentScript].compactMap { $0 }
+    let known = try list() + Staging.recentScripts + [Staging.currentScript].compactMap { $0 }
     return known.contains { $0.standardizedFileURL.path == path }
   }
 
