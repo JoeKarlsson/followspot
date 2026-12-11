@@ -75,8 +75,10 @@ enum Scripts {
   // Paths the page may ask to open: ones it was shown, or the open one.
   static func isOpenable(_ url: URL) throws -> Bool {
     let path = url.standardizedFileURL.path
-    let known = try list() + Staging.recentScripts + [Staging.currentScript].compactMap { $0 }
-    return known.contains { $0.standardizedFileURL.path == path }
+    let isPath = { (known: URL) in known.standardizedFileURL.path == path }
+    // The open script stays saveable while the scripts folder is unreadable.
+    if (Staging.recentScripts + [Staging.currentScript].compactMap { $0 }).contains(where: isPath) { return true }
+    return try list().contains(where: isPath)
   }
 
   static func error(_ message: String) -> NSError {

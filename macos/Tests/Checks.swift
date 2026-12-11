@@ -96,6 +96,12 @@ func unreadableScriptsFolder() throws {
   try Data().write(to: file)
   settings.scriptsFolder = file.appendingPathComponent("scripts").path
   expectThrows("listing a folder that can't be created") { _ = try Scripts.list() }
+  let recent = UserDefaults.standard.object(forKey: "recentScripts")
+  defer { UserDefaults.standard.set(recent, forKey: "recentScripts") }
+  let open = try tempDir().appendingPathComponent("open.md")
+  try Data("hi".utf8).write(to: open)
+  UserDefaults.standard.set([open.path], forKey: "recentScripts")
+  expect(try Scripts.isOpenable(open), "a recent script stays openable")
 }
 
 // A server with no PID file would outlive a crash and hold the port.
