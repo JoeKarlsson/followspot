@@ -116,6 +116,105 @@ func unrecordablePID() throws {
   if process.isRunning { process.terminate() }
 }
 
+// The checks below write to Paths, so test.sh points CFFIXED_USER_HOME at a
+// throwaway home; refuse to run against the real Application Support.
+func requireTemporaryHome() throws {
+  guard let home = ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"],
+    Paths.support.path.hasPrefix(home)
+  else { throw Scripts.error("Run these through macos/test.sh, which sets a temporary CFFIXED_USER_HOME.") }
+}
+
+// Paths.publicDir and Paths.whisperServer look in Bundle.main, which for the
+// checks binary is its own folder (or Contents/Resources once Contents/
+// exists), so give it the page and a stand-in server there.
+func stageBundle() throws {
+  let fm = FileManager.default
+  let resources = try require(Bundle.main.resourceURL)
+  let repoPublic = URL(fileURLWithPath: #filePath)  // macos/Tests/Checks.swift
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("public")
+  let helpers = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers")
+  for dir in [resources, helpers] { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+  for (link, target) in [
+    (resources.appendingPathComponent("public"), repoPublic),
+    (helpers.appendingPathComponent("whisper-server"), URL(fileURLWithPath: "/usr/bin/true")),
+  ] {
+    try? fm.removeItem(at: link)
+    try fm.createSymbolicLink(at: link, withDestinationURL: target)
+  }
+}
+
+// Paths used to create its folders in lazy initializers and drop the error,
+// so prepare() has to create them itself now: without that, www is missing.
+func stagingCreatesFolders() throws {
+  try requireTemporaryHome()
+  try stageBundle()
+  try? FileManager.default.removeItem(at: Paths.support)
+  try Staging.prepare()
+  expect(FileManager.default.fileExists(atPath: Paths.models.path), "prepare creates the models folder")
+  expect(
+    FileManager.default.fileExists(atPath: Paths.www.appendingPathComponent("index.html").path),
+    "prepare stages the page")
+}
+
+// An Application Support folder that can't be made used to surface later as
+// "server.log couldn't be opened"; now it's the launch error.
+func unwritableSupportFolder() throws {
+  try requireTemporaryHome()
+  try stageBundle()
+  let fm = FileManager.default
+  try? fm.removeItem(at: Paths.support)
+  try fm.createDirectory(at: Paths.support.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try Data().write(to: Paths.support)  // a file where the folder should be
+  defer { try? fm.removeItem(at: Paths.support) }
+  expectThrows("creating folders under a file") { try Paths.createDirectories() }
+  expectThrows("staging with no folder to stage into") { try Staging.prepare() }
+}
+
+// server.args feeds macos/check-args.sh; a failed write used to be dropped
+// and the server started anyway.
+func unwritableServerArgs() throws {
+  try requireTemporaryHome()
+  try stageBundle()
+  let fm = FileManager.default
+  try? fm.removeItem(at: Paths.support)
+  try Paths.createDirectories()
+  try fm.createDirectory(at: Paths.argsFile, withIntermediateDirectories: true)  // can't be written as a file
+  defer { try? fm.removeItem(at: Paths.argsFile) }
+  let savedPort = UserDefaults.standard.object(forKey: "port")
+  defer { UserDefaults.standard.set(savedPort, forKey: "port") }
+  UserDefaults.standard.set(try freePort(), forKey: "port")
+
+  let server = Server()
+  defer { server.stop() }
+  do {
+    try server.start(model: Paths.models.appendingPathComponent("ggml-base.en.bin"))
+    expect(false, "start throws when server.args can't be written")
+  } catch {
+    expect(
+      (error as NSError).userInfo[NSFilePathErrorKey] as? String == Paths.argsFile.path,
+      "the error is the server.args write: \(error)")
+  }
+  expect(!server.isRunning, "no server without its args file")
+}
+
+func freePort() throws -> Int {
+  let fd = socket(AF_INET, SOCK_STREAM, 0)
+  guard fd >= 0 else { throw Missing() }
+  defer { close(fd) }
+  var addr = sockaddr_in()
+  addr.sin_family = sa_family_t(AF_INET)
+  addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+  var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+  let ok = withUnsafeMutablePointer(to: &addr) {
+    $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+      bind(fd, $0, size) == 0 && getsockname(fd, $0, &size) == 0
+    }
+  }
+  guard ok else { throw Missing() }
+  return Int(UInt16(bigEndian: addr.sin_port))
+}
+
 func brokenScriptLinks() throws {
   let dir = try tempDir()
   let draft = dir.appendingPathComponent("draft.md")
@@ -301,6 +400,9 @@ let dropServer = #"""
       ("bridge replies", { try bridgeReplies() }),
       ("unreadable scripts folder", { try unreadableScriptsFolder() }),
       ("unrecordable PID", { try unrecordablePID() }),
+      ("staging creates its folders", { try stagingCreatesFolders() }),
+      ("unwritable support folder", { try unwritableSupportFolder() }),
+      ("unwritable server.args", { try unwritableServerArgs() }),
       ("broken script links", { try brokenScriptLinks() }),
       ("versions", { versions() }),
       ("server flags", { try serverFlags() }),

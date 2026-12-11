@@ -11,7 +11,12 @@ FILES=()
 for name in AppSettings Models Paths Scripts Server Staging Updates; do
   FILES+=("Sources/Followspot/$name.swift")
 done
-mkdir -p .build/checks
+# Built outside .build (SwiftPM's), because the checks stage a page and a
+# stand-in whisper-server next to the binary, and run with a throwaway home so
+# they use their own Application Support, not the installed app's.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/home"
 swiftc -swift-version 5 -parse-as-library -target arm64-apple-macos14.0 "${FILES[@]}" Tests/Checks.swift \
-  -o .build/checks/checks
-.build/checks/checks
+  -o "$work/checks"
+CFFIXED_USER_HOME="$work/home" "$work/checks"
