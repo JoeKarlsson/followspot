@@ -156,9 +156,16 @@ jobs:
       attestations: write
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        # Tag-only, no audit data yet: TODO(#10) switch to block after the next release.
+        # Hosts from an audit run of a v* tag: the release API and asset upload, sigstore
+        # for the provenance attestation, and the blob store the DMG artifact downloads from.
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            uploads.github.com:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            *.blob.core.windows.net:443
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: Followspot-macOS

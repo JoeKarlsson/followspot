@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 (2026-12-11)
+
+### Added
+
+- Each release's disk image carries a signed build provenance attestation, so you can check a download came from this repo's CI: `gh attestation verify Followspot-<version>.dmg -R JoeKarlsson/followspot`. Releases are immutable, so a published DMG can't be swapped out later.
+- macOS app: launching with `-openScript <path>` opens that script.
+- The README links the new website, sums up the features, and shows a current recording.
+
+### Fixed
+
+- Keyboard and VoiceOver users can reach every prompter control. Focus rings are visible, key hints meet 4.5:1 contrast, and the toolbar stays up while one of its controls has focus. With Reduce Motion on, the script jumps to the reading line instead of scrolling, and the Mac app follows the standard menu layout.
+- macOS app: opening a script whose file is gone shows an alert naming the missing file, instead of leaving the previous script on screen.
+- macOS app: a scripts folder or settings file that can't be written now shows an error instead of failing quietly, and the open script stays saveable when the scripts folder can't be read (on an unplugged drive, say).
+- Failed script saves, opens and list refreshes report their error, and settings or reading positions that can't be stored say so.
+- The control window's microphone and camera pickers list the prompter's devices.
+
+### Security
+
+- CI jobs on Linux, including the release job, can only reach the hosts they need, so a compromised dependency can't send anything elsewhere.
+
 ## 0.2.0 (2026-09-29)
 
 ### Added
