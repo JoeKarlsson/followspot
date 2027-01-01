@@ -34,7 +34,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         # Block mode is Linux-only; harden-runner supports audit on macOS runners.
         with:
           egress-policy: audit
@@ -155,7 +155,7 @@ jobs:
       id-token: write # signs the provenance attestation
       attestations: write
     steps:
-      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         # Hosts from an audit run of a v* tag: the release API and asset upload, sigstore
         # for the provenance attestation, and the blob store the DMG artifact downloads from.
         with:
